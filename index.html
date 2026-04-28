@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MLC Metadata Builder — Flavorlab Producer's Toolbox</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800;900&family=Barlow:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root {
+  --navy: #0a0f1e;
+  --navy-mid: #111827;
+  --navy-card: #161d2e;
+  --navy-input: #1a2235;
+  --cyan: #00b4d8;
+  --cyan-bright: #00d4f5;
+  --cyan-nav: #0099cc;
+  --white: #ffffff;
+  --grey-light: #e8edf5;
+  --grey-mid: #94a3b8;
+  --grey-dim: #4a5568;
+  --border: #1e2d42;
+  --border-bright: #2a3f5a;
+  --red: #ff4d6d;
+  --yellow: #ffd600;
+  --green: #22c55e;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Barlow', sans-serif; background: var(--navy); color: var(--white); min-height: 100vh; overflow-x: hidden; }
+
+/* ── HEADER ── */
+.site-header { background: var(--navy); border-bottom: 1px solid var(--border); padding: 12px 32px; display: flex; align-items: center; gap: 20px; }
+.logo-block { display: flex; align-items: center; gap: 12px; }
+.logo-icon { width: 52px; height: 52px; }
+.logo-text { display: flex; flex-direction: column; line-height: 1; }
+.logo-flavorlab { font-family: 'Barlow Condensed', sans-serif; font-weight: 900; font-size: 22px; color: var(--cyan); letter-spacing: 2px; text-transform: uppercase; }
+.logo-ptb { font-family: 'Barlow Condensed', sans-serif; font-weight: 600; font-size: 11px; color: var(--grey-mid); letter-spacing: 3px; text-transform: uppercase; margin-top: 2px; }
+.header-title { margin-left: auto; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 14px; letter-spacing: 3px; text-transform: uppercase; color: var(--grey-mid); }
+
+/* ── NAV ── */
+.nav-bar { background: var(--cyan-nav); padding: 0 32px; display: flex; }
+.nav-tab { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 15px; letter-spacing: 1px; text-transform: uppercase; color: var(--white); padding: 14px 24px; cursor: pointer; border: none; background: transparent; border-bottom: 3px solid transparent; transition: all 0.2s; }
+.nav-tab:hover { background: rgba(0,0,0,0.15); }
+.nav-tab.active { background: var(--navy); border-bottom: 3px solid var(--cyan-bright); color: var(--cyan-bright); }
+
+/* ── MAIN ── */
+.main { max-width: 1100px; margin: 0 auto; padding: 36px 24px 80px; }
+.page-title { font-family: 'Barlow Condensed', sans-serif; font-weight: 900; font-size: 36px; letter-spacing: 2px; text-transform: uppercase; color: var(--white); margin-bottom: 4px; }
+.page-subtitle { font-size: 14px; color: var(--grey-mid); margin-bottom: 32px; }
+.page-subtitle span { color: var(--cyan); }
+.panel { display: none; }
+.panel.active { display: block; }
+
+/* ── SONG CARD ── */
+.song-card { background: var(--navy-card); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 16px; overflow: hidden; transition: border-color 0.2s; }
+.song-card:hover { border-color: var(--border-bright); }
+.song-card-header { display: flex; align-items: center; padding: 14px 20px; background: var(--navy-mid); cursor: pointer; user-select: none; gap: 12px; }
+.song-num { font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 13px; color: var(--cyan); letter-spacing: 2px; min-width: 28px; }
+.song-title-display { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 17px; color: var(--white); flex: 1; }
+.song-title-display.placeholder { color: var(--grey-dim); font-style: italic; }
+.collapse-arrow { color: var(--grey-mid); font-size: 12px; transition: transform 0.2s; }
+.song-card.collapsed .collapse-arrow { transform: rotate(-90deg); }
+.song-card-body { padding: 24px 20px; display: flex; flex-direction: column; gap: 28px; }
+.song-card.collapsed .song-card-body { display: none; }
+
+/* ── SECTION LABELS ── */
+.section-label { font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 11px; letter-spacing: 3px; text-transform: uppercase; color: var(--cyan); border-bottom: 1px solid var(--border); padding-bottom: 8px; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; }
+.share-sum-badge { font-size: 11px; letter-spacing: 1px; padding: 2px 8px; border-radius: 20px; transition: all 0.2s; }
+.share-sum-badge.ok { background: rgba(34,197,94,0.15); color: var(--green); border: 1px solid rgba(34,197,94,0.3); }
+.share-sum-badge.warn { background: rgba(255,77,109,0.15); color: var(--red); border: 1px solid rgba(255,77,109,0.3); }
+.share-sum-badge.hidden { display: none; }
+
+/* ── FORM ── */
+.form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
+.form-group { display: flex; flex-direction: column; gap: 5px; }
+.form-group.wide { grid-column: span 2; }
+
+label { font-size: 11px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; color: var(--grey-mid); }
+
+input[type="text"], input[type="number"] {
+  background: var(--navy-input); border: 1px solid var(--border); border-radius: 5px;
+  color: var(--white); font-family: 'Barlow', sans-serif; font-size: 14px;
+  padding: 9px 12px; width: 100%; transition: border-color 0.2s, box-shadow 0.2s; outline: none;
+}
+input[type="text"]:focus, input[type="number"]:focus { border-color: var(--cyan); box-shadow: 0 0 0 2px rgba(0,180,216,0.12); }
+input.valid { border-color: rgba(34,197,94,0.5); }
+input.invalid { border-color: var(--red) !important; box-shadow: 0 0 0 2px rgba(255,77,109,0.12) !important; }
+input::placeholder { color: var(--grey-dim); }
+.field-error { font-size: 10px; color: var(--red); letter-spacing: 0.5px; margin-top: 3px; min-height: 14px; }
+
+/* ── REPEATABLE ROWS ── */
+.repeatable-section { display: flex; flex-direction: column; gap: 10px; }
+.repeatable-row { background: var(--navy-input); border: 1px solid var(--border); border-radius: 6px; padding: 14px 38px 14px 14px; position: relative; display: grid; gap: 10px; }
+.writer-row { grid-template-columns: 1fr 1fr 150px 90px 80px; }
+.publisher-row { grid-template-columns: 1fr 140px 110px; }
+.repeatable-row label { font-size: 10px; letter-spacing: 1.2px; }
+.remove-btn { position: absolute; top: 8px; right: 8px; background: none; border: none; color: var(--grey-dim); cursor: pointer; font-size: 16px; line-height: 1; padding: 2px 6px; border-radius: 3px; transition: color 0.2s, background 0.2s; }
+.remove-btn:hover { color: var(--red); background: rgba(255,77,109,0.1); }
+.add-btn { display: flex; align-items: center; gap: 7px; background: none; border: 1px dashed var(--border-bright); border-radius: 5px; color: var(--cyan); cursor: pointer; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 13px; letter-spacing: 1.5px; text-transform: uppercase; padding: 9px 16px; transition: all 0.2s; width: fit-content; margin-top: 4px; }
+.add-btn:hover { border-color: var(--cyan); background: rgba(0,180,216,0.06); }
+.add-btn .plus { font-size: 18px; font-weight: 300; }
+.role-hint { font-size: 10px; color: var(--grey-dim); margin-top: 2px; }
+
+/* ── CARD ACTIONS ── */
+.card-actions { display: flex; justify-content: flex-end; gap: 10px; padding-top: 8px; border-top: 1px solid var(--border); }
+
+/* ── BUTTONS ── */
+.btn { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 13px; letter-spacing: 2px; text-transform: uppercase; border: none; border-radius: 5px; cursor: pointer; padding: 10px 22px; transition: all 0.2s; }
+.btn-primary { background: var(--cyan); color: var(--navy); }
+.btn-primary:hover { background: var(--cyan-bright); transform: translateY(-1px); }
+.btn-secondary { background: transparent; border: 1px solid var(--border-bright); color: var(--grey-mid); }
+.btn-secondary:hover { border-color: var(--cyan); color: var(--cyan); }
+.btn-danger { background: transparent; border: 1px solid rgba(255,77,109,0.3); color: var(--red); }
+.btn-danger:hover { background: rgba(255,77,109,0.1); }
+.btn-large { font-size: 15px; padding: 13px 32px; }
+
+/* ── ACTION BAR ── */
+.action-bar { display: flex; align-items: center; gap: 14px; margin-bottom: 28px; flex-wrap: wrap; }
+.song-count-badge { font-family: 'Barlow Condensed', sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 1px; color: var(--grey-mid); margin-left: auto; }
+.song-count-badge span { color: var(--cyan); font-size: 20px; }
+
+/* ── DOWNLOAD BAR ── */
+.download-bar { background: var(--navy-card); border: 1px solid var(--border); border-radius: 8px; padding: 20px 24px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 24px; }
+.download-bar .dl-label { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 13px; letter-spacing: 2px; text-transform: uppercase; color: var(--grey-mid); flex: 1; }
+
+/* ── UPLOAD ZONE ── */
+.upload-zone { background: var(--navy-card); border: 2px dashed var(--border-bright); border-radius: 10px; padding: 52px 32px; text-align: center; cursor: pointer; transition: all 0.2s; position: relative; }
+.upload-zone:hover, .upload-zone.drag-over { border-color: var(--cyan); background: rgba(0,180,216,0.04); }
+.upload-zone input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+.upload-icon { font-size: 48px; margin-bottom: 16px; }
+.upload-title { font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 22px; letter-spacing: 2px; text-transform: uppercase; color: var(--white); margin-bottom: 8px; }
+.upload-sub { font-size: 14px; color: var(--grey-mid); }
+.upload-sub span { color: var(--cyan); }
+
+/* ── FLAG LIST ── */
+.flag-list { margin-top: 16px; display: flex; flex-direction: column; gap: 8px; }
+.flag-item { border-radius: 5px; padding: 10px 14px; font-size: 13px; display: flex; align-items: center; gap: 10px; }
+.flag-item.warn { background: rgba(255,214,0,0.07); border: 1px solid rgba(255,214,0,0.25); border-left: 3px solid var(--yellow); color: var(--yellow); }
+.flag-item.error { background: rgba(255,77,109,0.07); border: 1px solid rgba(255,77,109,0.25); border-left: 3px solid var(--red); color: var(--red); }
+.flag-item .flag-text { flex: 1; }
+.flag-dismiss { background: none; border: none; color: inherit; cursor: pointer; font-size: 16px; opacity: 0.6; padding: 0 4px; line-height: 1; transition: opacity 0.2s; flex-shrink: 0; }
+.flag-dismiss:hover { opacity: 1; }
+
+/* ── PREVIEW TABLE ── */
+.preview-info {
+  margin-top: 20px;
+  margin-bottom: 8px;
+  font-size: 12px;
+  color: var(--grey-mid);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.preview-info .edit-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(0,180,216,0.08);
+  border: 1px solid rgba(0,180,216,0.2);
+  border-radius: 4px;
+  padding: 5px 10px;
+  color: var(--cyan);
+  font-size: 11px;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.preview-wrapper { overflow-x: auto; border-radius: 8px; border: 1px solid var(--border); max-height: 520px; overflow-y: auto; }
+.preview-table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 900px; }
+.preview-table th { background: var(--navy-mid); color: var(--cyan); font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; padding: 10px 12px; text-align: left; border-bottom: 2px solid var(--border); white-space: nowrap; position: sticky; top: 0; z-index: 2; }
+.preview-table td { padding: 0; border-bottom: 1px solid var(--border); color: var(--grey-light); white-space: nowrap; max-width: 200px; }
+.preview-table tr:hover td { background: rgba(0,180,216,0.03); }
+
+/* editable cell */
+.cell-display {
+  display: block;
+  padding: 7px 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: text;
+  min-height: 31px;
+  transition: background 0.15s;
+}
+.cell-display:hover { background: rgba(0,180,216,0.08); }
+.cell-display.flagged { background: rgba(255,214,0,0.08); border-left: 2px solid var(--yellow); color: var(--yellow); font-style: italic; }
+.cell-display.empty { color: var(--grey-dim); font-style: italic; }
+.cell-display.edited { background: rgba(0,180,216,0.06); color: var(--cyan-bright); }
+
+.cell-input {
+  display: none;
+  width: 100%;
+  background: var(--navy-mid);
+  border: none;
+  border-bottom: 2px solid var(--cyan);
+  color: var(--white);
+  font-family: 'Barlow', sans-serif;
+  font-size: 12px;
+  padding: 7px 12px;
+  outline: none;
+  min-height: 31px;
+}
+
+td.editing .cell-display { display: none; }
+td.editing .cell-input { display: block; }
+
+/* ── EMPTY STATE ── */
+.empty-state { text-align: center; padding: 48px 32px; color: var(--grey-dim); }
+.empty-state .icon { font-size: 40px; margin-bottom: 12px; }
+.empty-state p { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 16px; letter-spacing: 1px; text-transform: uppercase; }
+
+/* ── TOAST ── */
+.toast { position: fixed; bottom: 28px; right: 28px; background: var(--navy-card); border: 1px solid var(--cyan); border-radius: 8px; padding: 14px 20px; font-size: 14px; color: var(--cyan); font-family: 'Barlow Condensed', sans-serif; font-weight: 700; letter-spacing: 1px; box-shadow: 0 8px 32px rgba(0,0,0,0.5); transform: translateY(80px); opacity: 0; transition: all 0.3s cubic-bezier(0.34,1.56,0.64,1); z-index: 100; }
+.toast.show { transform: translateY(0); opacity: 1; }
+
+/* ── FOOTER ── */
+.site-footer { background: var(--navy-mid); border-top: 1px solid var(--border); padding: 18px 32px; text-align: center; font-size: 12px; color: var(--grey-dim); letter-spacing: 1px; }
+.site-footer span { color: var(--cyan); }
+
+@media (max-width: 700px) {
+  .writer-row { grid-template-columns: 1fr 1fr; }
+  .publisher-row { grid-template-columns: 1fr 1fr; }
+  .form-grid { grid-template-columns: 1fr; }
+  .form-group.wide { grid-column: span 1; }
+}
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="logo-block">
+    <svg class="logo-icon" viewBox="0 0 52 52" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="26" cy="26" r="25" fill="#0a0f1e" stroke="#00b4d8" stroke-width="1.5"/>
+      <circle cx="26" cy="26" r="14" fill="none" stroke="#00b4d8" stroke-width="2.5"/>
+      <circle cx="26" cy="26" r="5" fill="#00b4d8"/>
+      <path d="M12 20 C14 10 22 6 26 6" stroke="#00d4f5" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <path d="M40 20 C38 10 30 6 26 6" stroke="#00d4f5" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <rect x="9" y="19" width="6" height="10" rx="3" fill="#00b4d8"/>
+      <rect x="37" y="19" width="6" height="10" rx="3" fill="#00b4d8"/>
+    </svg>
+    <div class="logo-text">
+      <span class="logo-flavorlab">Flavorlab</span>
+      <span class="logo-ptb">Producer's Toolbox</span>
+    </div>
+  </div>
+  <span class="header-title">MLC Metadata Builder</span>
+</header>
+
+<nav class="nav-bar">
+  <button class="nav-tab active" onclick="switchPanel('manual', this)">✏️ Manual Entry</button>
+  <button class="nav-tab" onclick="switchPanel('upload', this)">📂 File Upload</button>
+</nav>
+
+<main class="main">
+
+  <!-- ══════════════ MANUAL ENTRY ══════════════ -->
+  <div id="panel-manual" class="panel active">
+    <h1 class="page-title">Manual Entry</h1>
+    <p class="page-subtitle">Build your MLC upload row by row. <span>Writer Role Code defaults to CA (Composer/Author)</span> — edit if needed.</p>
+
+    <div class="action-bar">
+      <button class="btn btn-primary btn-large" onclick="addSongCard()">＋ Add Song</button>
+      <div class="song-count-badge"><span id="song-count">0</span> songs ready</div>
+    </div>
+
+    <div id="song-list"></div>
+
+    <div class="empty-state" id="empty-state">
+      <div class="icon">🎵</div>
+      <p>No songs yet — click "Add Song" to begin</p>
+    </div>
+
+    <div class="download-bar" id="download-bar" style="display:none">
+      <span class="dl-label">Download MLC Upload File</span>
+      <button class="btn btn-primary" onclick="downloadFile('xlsx')">⬇ Download XLSX</button>
+      <button class="btn btn-secondary" onclick="downloadFile('csv')">⬇ Download CSV</button>
+    </div>
+  </div>
+
+  <!-- ══════════════ FILE UPLOAD ══════════════ -->
+  <div id="panel-upload" class="panel">
+    <h1 class="page-title">File Upload</h1>
+    <p class="page-subtitle">Upload any Excel or CSV — columns in <span>any order</span>. We'll map them to MLC format. <span>Click any cell to edit it directly.</span></p>
+
+    <div class="upload-zone" id="upload-zone">
+      <input type="file" id="file-input" accept=".xlsx,.xls,.csv" onchange="handleFileUpload(this.files[0])">
+      <div class="upload-icon">📁</div>
+      <div class="upload-title">Drop file here or click to browse</div>
+      <div class="upload-sub">Accepts <span>.xlsx</span>, <span>.xls</span>, <span>.csv</span></div>
+    </div>
+
+    <div id="upload-results" style="display:none">
+      <div class="flag-list" id="flag-list"></div>
+
+      <div class="preview-info">
+        <span id="row-count-label"></span>
+        <span class="edit-hint">✏ Click any cell to edit</span>
+      </div>
+
+      <div class="preview-wrapper">
+        <table class="preview-table">
+          <thead id="preview-head"></thead>
+          <tbody id="preview-body"></tbody>
+        </table>
+      </div>
+
+      <div class="download-bar" style="margin-top:16px">
+        <span class="dl-label">Download Mapped File</span>
+        <button class="btn btn-primary" onclick="downloadMapped('xlsx')">⬇ Download XLSX</button>
+        <button class="btn btn-secondary" onclick="downloadMapped('csv')">⬇ Download CSV</button>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<footer class="site-footer"><span>Flavorlab Producer's Toolbox</span> · MLC Metadata Builder · Internal Tool</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// CONSTANTS
+// ═══════════════════════════════════════════════════════════
+const MLC_HEADERS = [
+  'PRIMARY TITLE *','MEMBERS SONG ID','ISWC',
+  'AKA TITLE †','AKA TITLE TYPE CODE †',
+  'WRITER LAST NAME *','WRITER FIRST NAME','WRITER IPI NUMBER','WRITER ROLE CODE *',
+  'MLC PUBLISHER NUMBER','PUBLISHER NAME *','PUBLISHER IPI NUMBER *',
+  'ADMINISTRATOR MLC PUBLISHER NUMBER','ADMINISTRATOR NAME †','ADMINISTRATOR IPI NUMBER †',
+  'COLLECTION SHARE *',
+  'RECORDING TITLE †','RECORDING ARTIST NAME †','RECORDING ISRC','RECORDING LABEL'
+];
+
+const VALID_ROLE_CODES = ['CA','C','A','AR','AD','SR','SA','TR'];
+const ROLE_CODE_HINTS = {
+  'CA':'Composer/Author — music + lyrics','C':'Composer — music only',
+  'A':'Author — lyrics only','AR':'Arranger','AD':'Adaptor',
+  'SR':'Sub Arranger','SA':'Sub Author','TR':'Translator'
+};
+
+const COLUMN_MAP = {
+  'primary title':'PRIMARY TITLE *','song title':'PRIMARY TITLE *',
+  'track title':'PRIMARY TITLE *','title':'PRIMARY TITLE *',
+  'members song id':'MEMBERS SONG ID','members id':'MEMBERS SONG ID',
+  'sourceaudio id':'MEMBERS SONG ID','source audio id':'MEMBERS SONG ID',
+  'iswc':'ISWC',
+  'aka title type code':'AKA TITLE TYPE CODE †','aka title type':'AKA TITLE TYPE CODE †',
+  'aka title':'AKA TITLE †',
+  'writer last name':'WRITER LAST NAME *','writer 1 last name':'WRITER LAST NAME *',
+  'writer last':'WRITER LAST NAME *','last name':'WRITER LAST NAME *',
+  'writer first name':'WRITER FIRST NAME','writer 1 first name':'WRITER FIRST NAME',
+  'writer first':'WRITER FIRST NAME','first name':'WRITER FIRST NAME',
+  'writer ipi number':'WRITER IPI NUMBER','writer 1 cae':'WRITER IPI NUMBER',
+  'writer ipi':'WRITER IPI NUMBER','writer 1 ipi':'WRITER IPI NUMBER',
+  'writer role code':'WRITER ROLE CODE *','writer role':'WRITER ROLE CODE *',
+  'mlc publisher number':'MLC PUBLISHER NUMBER',
+  'publisher name':'PUBLISHER NAME *','publisher 1 company':'PUBLISHER NAME *',
+  'publisher 1 name':'PUBLISHER NAME *',
+  'publisher ipi number':'PUBLISHER IPI NUMBER *','publisher 1 cae':'PUBLISHER IPI NUMBER *',
+  'publisher ipi':'PUBLISHER IPI NUMBER *',
+  'administrator mlc publisher number':'ADMINISTRATOR MLC PUBLISHER NUMBER',
+  'administrator mlc':'ADMINISTRATOR MLC PUBLISHER NUMBER',
+  'administrator name':'ADMINISTRATOR NAME †',
+  'administrator ipi number':'ADMINISTRATOR IPI NUMBER †',
+  'administrator ipi':'ADMINISTRATOR IPI NUMBER †',
+  'collection share':'COLLECTION SHARE *','ownership share':'COLLECTION SHARE *',
+  'recording title':'RECORDING TITLE †',
+  'recording artist name':'RECORDING ARTIST NAME †','recording artist':'RECORDING ARTIST NAME †',
+  'recording isrc':'RECORDING ISRC','isrc':'RECORDING ISRC',
+  'recording label':'RECORDING LABEL','label':'RECORDING LABEL',
+};
+
+const VALIDATORS = {
+  iswc:  { test: v => !v || /^T-?\d{9}-?\d$/.test(v.replace(/\s/g,'')),            msg: 'Format: T-000000000-0' },
+  ipi:   { test: v => !v || /^\d{9,11}$/.test(v.replace(/\s/g,'')),               msg: '9–11 digits only' },
+  isrc:  { test: v => !v || /^[A-Z]{2}-?[A-Z0-9]{3}-?\d{2}-?\d{5}$/i.test(v.replace(/\s/g,'')), msg: 'Format: CC-XXX-YY-NNNNN' },
+  share: { test: v => !v || (!isNaN(parseFloat(v)) && parseFloat(v)>=0 && parseFloat(v)<=100), msg: 'Must be 0–100' },
+  role:  { test: v => !v || VALID_ROLE_CODES.includes(v.trim().toUpperCase()),      msg: 'Valid: CA C A AR AD SR SA TR' },
+};
+
+let songCounter = 0;
+let writerCounters = {};
+let publisherCounters = {};
+let mappedRows = []; // live editable data
+
+// ═══════════════════════════════════════════════════════════
+// PANEL
+// ═══════════════════════════════════════════════════════════
+function switchPanel(name, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ═══════════════════════════════════════════════════════════
+// VALIDATION
+// ═══════════════════════════════════════════════════════════
+function attachValidator(input, type) {
+  const errEl = input.closest('.form-group')?.querySelector('.field-error');
+  const run = () => {
+    const v = input.value.trim();
+    const rule = VALIDATORS[type];
+    if (!rule || !v) { input.classList.remove('valid','invalid'); if(errEl) errEl.textContent=''; return; }
+    const ok = rule.test(v);
+    input.classList.toggle('valid', ok);
+    input.classList.toggle('invalid', !ok);
+    if (errEl) errEl.textContent = ok ? '' : rule.msg;
+  };
+  input.addEventListener('input', run);
+  input.addEventListener('blur', run);
+}
+
+function updateShareSum(cardId) {
+  const card = document.getElementById(cardId);
+  if (!card) return;
+  const inputs = card.querySelectorAll('.publisher-row .p-share');
+  let sum = 0, hasAny = false;
+  inputs.forEach(i => { const v=parseFloat(i.value); if(!isNaN(v)){sum+=v;hasAny=true;} });
+  const badge = card.querySelector('.share-sum-badge');
+  if (!badge) return;
+  if (!hasAny) { badge.className='share-sum-badge hidden'; return; }
+  const r = Math.round(sum*10)/10;
+  badge.textContent = 'Shares: '+r+'%';
+  badge.className = 'share-sum-badge '+(Math.abs(r-100)<=0.5?'ok':'warn');
+}
+
+// ═══════════════════════════════════════════════════════════
+// ROW BUILDERS
+// ═══════════════════════════════════════════════════════════
+function buildWriterRowHTML(cardId, uid, removable) {
+  return `
+    <div class="repeatable-row writer-row" id="${uid}">
+      ${removable?`<button class="remove-btn" onclick="removeRow('${uid}')">✕</button>`:''}
+      <div class="form-group">
+        <label>Last Name *</label>
+        <input type="text" class="w-last" placeholder="Schloss">
+        <div class="field-error"></div>
+      </div>
+      <div class="form-group">
+        <label>First Name</label>
+        <input type="text" class="w-first" placeholder="Glenn">
+        <div class="field-error"></div>
+      </div>
+      <div class="form-group">
+        <label>IPI Number</label>
+        <input type="text" class="w-ipi" placeholder="338867612" maxlength="11">
+        <div class="field-error"></div>
+      </div>
+      <div class="form-group">
+        <label>Role Code *</label>
+        <input type="text" class="w-role" value="CA" maxlength="2" style="text-transform:uppercase">
+        <div class="field-error"></div>
+        <div class="role-hint">Composer/Author — music + lyrics</div>
+      </div>
+      <div class="form-group">
+        <label>Share %</label>
+        <input type="number" class="w-share" placeholder="50" min="0" max="100" step="0.1">
+        <div class="field-error"></div>
+      </div>
+    </div>`;
+}
+
+function buildPublisherRowHTML(cardId, uid, removable) {
+  return `
+    <div class="repeatable-row publisher-row" id="${uid}">
+      ${removable?`<button class="remove-btn" onclick="removeRow('${uid}')">✕</button>`:''}
+      <div class="form-group">
+        <label>Publisher Name *</label>
+        <input type="text" class="p-name" placeholder="Gandepub">
+        <div class="field-error"></div>
+      </div>
+      <div class="form-group">
+        <label>IPI Number *</label>
+        <input type="text" class="p-ipi" placeholder="584690604" maxlength="11">
+        <div class="field-error"></div>
+      </div>
+      <div class="form-group">
+        <label>Collection Share % *</label>
+        <input type="number" class="p-share" placeholder="100" min="0" max="100" step="0.1">
+        <div class="field-error"></div>
+      </div>
+    </div>`;
+}
+
+// ═══════════════════════════════════════════════════════════
+// ATTACH VALIDATORS TO CARD
+// ═══════════════════════════════════════════════════════════
+function attachCardValidators(card, cardId) {
+  const iswcEl = card.querySelector('.field-iswc');
+  if (iswcEl) attachValidator(iswcEl, 'iswc');
+  const isrcEl = card.querySelector('.field-isrc');
+  if (isrcEl) attachValidator(isrcEl, 'isrc');
+
+  function wireRow(row) {
+    const ipi   = row.querySelector('.w-ipi,.p-ipi');
+    const share = row.querySelector('.w-share,.p-share');
+    const role  = row.querySelector('.w-role');
+    if (ipi)   attachValidator(ipi,   'ipi');
+    if (share) attachValidator(share, 'share');
+    if (role) {
+      attachValidator(role, 'role');
+      const hint = row.querySelector('.role-hint');
+      role.addEventListener('input', () => {
+        const code = role.value.trim().toUpperCase();
+        role.value = code;
+        if (hint) hint.textContent = ROLE_CODE_HINTS[code] || '';
+      });
+    }
+    if (share && row.classList.contains('publisher-row')) {
+      share.addEventListener('input', () => updateShareSum(cardId));
+    }
+  }
+
+  card.querySelectorAll('.repeatable-row').forEach(wireRow);
+
+  [cardId+'-writers', cardId+'-publishers'].forEach(sid => {
+    const sec = document.getElementById(sid);
+    if (!sec) return;
+    new MutationObserver(muts => muts.forEach(m =>
+      m.addedNodes.forEach(n => { if(n.nodeType===1&&n.classList.contains('repeatable-row')) wireRow(n); })
+    )).observe(sec, { childList: true });
+  });
+}
+
+// ═══════════════════════════════════════════════════════════
+// ADD SONG CARD
+// ═══════════════════════════════════════════════════════════
+function addSongCard() {
+  songCounter++;
+  const cardId = 'song-' + songCounter;
+  writerCounters[cardId] = 1;
+  publisherCounters[cardId] = 1;
+
+  const card = document.createElement('div');
+  card.className = 'song-card';
+  card.id = cardId;
+  card.innerHTML = `
+    <div class="song-card-header" onclick="toggleCard('${cardId}')">
+      <span class="song-num">#${String(songCounter).padStart(2,'0')}</span>
+      <span class="song-title-display placeholder">Untitled Song</span>
+      <span class="collapse-arrow">▾</span>
+    </div>
+    <div class="song-card-body">
+      <div>
+        <div class="section-label">Song Info</div>
+        <div class="form-grid">
+          <div class="form-group wide">
+            <label>Primary Title *</label>
+            <input type="text" class="field-title" placeholder="e.g. Pondering">
+            <div class="field-error"></div>
+          </div>
+          <div class="form-group">
+            <label>ISWC</label>
+            <input type="text" class="field-iswc" placeholder="T-000000000-0">
+            <div class="field-error"></div>
+          </div>
+          <div class="form-group">
+            <label>Members Song ID</label>
+            <input type="text" class="field-members-id" placeholder="Your internal ID">
+            <div class="field-error"></div>
+          </div>
+          <div class="form-group">
+            <label>AKA Title †</label>
+            <input type="text" class="field-aka" placeholder="Alternative title">
+            <div class="field-error"></div>
+          </div>
+          <div class="form-group">
+            <label>AKA Title Type Code †</label>
+            <input type="text" class="field-aka-type" placeholder="AT, FT, OT...">
+            <div class="field-error"></div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-label">Writers</div>
+        <div class="repeatable-section" id="${cardId}-writers">
+          ${buildWriterRowHTML(cardId, cardId+'-w1', false)}
+        </div>
+        <button class="add-btn" onclick="addWriterRow('${cardId}')">
+          <span class="plus">＋</span> Add Co-Writer
+        </button>
+      </div>
+
+      <div>
+        <div class="section-label">
+          Publishers
+          <span class="share-sum-badge hidden"></span>
+        </div>
+        <div class="repeatable-section" id="${cardId}-publishers">
+          ${buildPublisherRowHTML(cardId, cardId+'-p1', false)}
+        </div>
+        <button class="add-btn" onclick="addPublisherRow('${cardId}')">
+          <span class="plus">＋</span> Add Publisher
+        </button>
+      </div>
+
+      <div>
+        <div class="section-label">Recording (Optional)</div>
+        <div class="form-grid">
+          <div class="form-group wide">
+            <label>Recording Title †</label>
+            <input type="text" class="field-rec-title" placeholder="Sound recording title">
+            <div class="field-error"></div>
+          </div>
+          <div class="form-group wide">
+            <label>Recording Artist †</label>
+            <input type="text" class="field-rec-artist" placeholder="Artist name">
+            <div class="field-error"></div>
+          </div>
+          <div class="form-group">
+            <label>ISRC</label>
+            <input type="text" class="field-isrc" placeholder="US-XXX-00-00000">
+            <div class="field-error"></div>
+          </div>
+          <div class="form-group">
+            <label>Recording Label</label>
+            <input type="text" class="field-rec-label" placeholder="Label name">
+            <div class="field-error"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-actions">
+        <button class="btn btn-danger" onclick="removeSongCard('${cardId}')">Remove Song</button>
+        <button class="btn btn-secondary" onclick="toggleCard('${cardId}')">Collapse</button>
+      </div>
+    </div>`;
+
+  document.getElementById('song-list').appendChild(card);
+
+  card.querySelector('.field-title').addEventListener('input', function() {
+    const d = card.querySelector('.song-title-display');
+    d.textContent = this.value.trim() || 'Untitled Song';
+    d.classList.toggle('placeholder', !this.value.trim());
+  });
+
+  attachCardValidators(card, cardId);
+  updateUI();
+  updateSongNumbers();
+}
+
+function addWriterRow(cardId) {
+  writerCounters[cardId]++;
+  const uid = cardId+'-w'+writerCounters[cardId];
+  const sec = document.getElementById(cardId+'-writers');
+  const div = document.createElement('div');
+  div.innerHTML = buildWriterRowHTML(cardId, uid, true);
+  sec.appendChild(div.firstElementChild);
+}
+
+function addPublisherRow(cardId) {
+  publisherCounters[cardId]++;
+  const uid = cardId+'-p'+publisherCounters[cardId];
+  const sec = document.getElementById(cardId+'-publishers');
+  const div = document.createElement('div');
+  div.innerHTML = buildPublisherRowHTML(cardId, uid, true);
+  const row = div.firstElementChild;
+  sec.appendChild(row);
+  const shareEl = row.querySelector('.p-share');
+  if (shareEl) shareEl.addEventListener('input', () => updateShareSum(cardId));
+  attachValidator(row.querySelector('.p-ipi'), 'ipi');
+  attachValidator(shareEl, 'share');
+  updateShareSum(cardId);
+}
+
+function removeRow(uid) {
+  const el = document.getElementById(uid);
+  if (!el) return;
+  const card = el.closest('.song-card');
+  el.remove();
+  if (card) updateShareSum(card.id);
+}
+
+function removeSongCard(id) {
+  document.getElementById(id)?.remove();
+  updateUI();
+  updateSongNumbers();
+}
+
+function toggleCard(id) { document.getElementById(id).classList.toggle('collapsed'); }
+
+function updateUI() {
+  const count = document.querySelectorAll('.song-card').length;
+  document.getElementById('song-count').textContent = count;
+  document.getElementById('empty-state').style.display = count===0?'block':'none';
+  document.getElementById('download-bar').style.display = count===0?'none':'flex';
+}
+
+function updateSongNumbers() {
+  document.querySelectorAll('.song-card').forEach((c,i) => {
+    const n = c.querySelector('.song-num');
+    if(n) n.textContent='#'+String(i+1).padStart(2,'0');
+  });
+}
+
+// ═══════════════════════════════════════════════════════════
+// COLLECT MANUAL → MLC ROWS
+// ═══════════════════════════════════════════════════════════
+function collectManualRows() {
+  const rows = [];
+  document.querySelectorAll('.song-card').forEach(card => {
+    const g = cls => card.querySelector(cls)?.value.trim()||'';
+    const title=g('.field-title'), iswc=g('.field-iswc'), memId=g('.field-members-id');
+    const aka=g('.field-aka'), akaType=g('.field-aka-type');
+    const recTit=g('.field-rec-title'), recArt=g('.field-rec-artist');
+    const isrc=g('.field-isrc'), recLbl=g('.field-rec-label');
+
+    const writers=[];
+    card.querySelectorAll('.writer-row').forEach(row=>{
+      const last=row.querySelector('.w-last')?.value.trim()||'';
+      const first=row.querySelector('.w-first')?.value.trim()||'';
+      if(!last&&!first) return;
+      writers.push({ last, first,
+        ipi:row.querySelector('.w-ipi')?.value.trim()||'',
+        role:(row.querySelector('.w-role')?.value.trim()||'CA').toUpperCase(),
+        share:row.querySelector('.w-share')?.value.trim()||'' });
+    });
+
+    const publishers=[];
+    card.querySelectorAll('.publisher-row').forEach(row=>{
+      const name=row.querySelector('.p-name')?.value.trim()||'';
+      if(!name) return;
+      publishers.push({ name,
+        ipi:row.querySelector('.p-ipi')?.value.trim()||'',
+        share:row.querySelector('.p-share')?.value.trim()||'' });
+    });
+
+    const maxRows=Math.max(writers.length,publishers.length,1);
+    for(let i=0;i<maxRows;i++){
+      const w=writers[i]||{};
+      const p=publishers[i]||publishers[0]||{};
+      rows.push({
+        'PRIMARY TITLE *':          i===0?title:'',
+        'MEMBERS SONG ID':          i===0?memId:'',
+        'ISWC':                     i===0?iswc:'',
+        'AKA TITLE †':              i===0?aka:'',
+        'AKA TITLE TYPE CODE †':    i===0?akaType:'',
+        'WRITER LAST NAME *':       w.last||'',
+        'WRITER FIRST NAME':        w.first||'',
+        'WRITER IPI NUMBER':        w.ipi||'',
+        'WRITER ROLE CODE *':       w.role||'CA',
+        'MLC PUBLISHER NUMBER':     '',
+        'PUBLISHER NAME *':         p.name||'',
+        'PUBLISHER IPI NUMBER *':   p.ipi||'',
+        'ADMINISTRATOR MLC PUBLISHER NUMBER':'',
+        'ADMINISTRATOR NAME †':     '',
+        'ADMINISTRATOR IPI NUMBER †':'',
+        'COLLECTION SHARE *':       p.share||'',
+        'RECORDING TITLE †':        i===0?recTit:'',
+        'RECORDING ARTIST NAME †':  i===0?recArt:'',
+        'RECORDING ISRC':           i===0?isrc:'',
+        'RECORDING LABEL':          i===0?recLbl:'',
+      });
+    }
+  });
+  return rows;
+}
+
+function downloadFile(fmt) {
+  const rows = collectManualRows();
+  if(!rows.length){ showToast('No song data to export.'); return; }
+  exportRows(rows,'MLC_Upload',fmt);
+  showToast(fmt.toUpperCase()+' downloaded.');
+}
+
+// ═══════════════════════════════════════════════════════════
+// FILE UPLOAD
+// ═══════════════════════════════════════════════════════════
+function handleFileUpload(file) {
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const wb = XLSX.read(new Uint8Array(e.target.result),{type:'array'});
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    const raw = XLSX.utils.sheet_to_json(ws,{defval:''});
+    processUpload(raw);
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function fuzzyMatch(col) {
+  const lower = col.toLowerCase().replace(/[_\-*†]/g,' ').replace(/\s+/g,' ').trim();
+  for(const [k,v] of Object.entries(COLUMN_MAP)) if(lower===k) return v;
+  for(const [k,v] of Object.entries(COLUMN_MAP)) if(lower.includes(k)) return v;
+  return null;
+}
+
+function addFlag(type, html) {
+  const fl = document.getElementById('flag-list');
+  const div = document.createElement('div');
+  div.className = 'flag-item '+type;
+  div.innerHTML = `<span class="flag-text">${html}</span><button class="flag-dismiss" onclick="this.closest('.flag-item').remove()">✕</button>`;
+  fl.appendChild(div);
+}
+
+function processUpload(rawRows) {
+  if(!rawRows.length){ showToast('File appears empty.'); return; }
+  document.getElementById('flag-list').innerHTML='';
+
+  const cols = Object.keys(rawRows[0]);
+  const colMapping={}, unmapped=[], usedMLC=new Set();
+
+  cols.forEach(col=>{
+    const match=fuzzyMatch(col);
+    if(match&&!usedMLC.has(match)){ colMapping[col]=match; usedMLC.add(match); }
+    else if(!match) unmapped.push(col);
+  });
+
+  unmapped.forEach(col=>addFlag('warn',`⚠ Column not mapped: <strong>"${col}"</strong> — data excluded`));
+
+  const required=['PRIMARY TITLE *','WRITER LAST NAME *','WRITER ROLE CODE *','PUBLISHER NAME *','PUBLISHER IPI NUMBER *','COLLECTION SHARE *'];
+  required.forEach(r=>{ if(!usedMLC.has(r)) addFlag('error',`✕ Required field missing: <strong>"${r}"</strong>`); });
+
+  mappedRows = rawRows.map(row=>{
+    const out={};
+    MLC_HEADERS.forEach(h=>{out[h]='';});
+    Object.entries(colMapping).forEach(([inc,mlc])=>{
+      out[mlc]=row[inc]!==undefined?String(row[inc]).trim():'';
+    });
+    if(!out['WRITER ROLE CODE *']) out['WRITER ROLE CODE *']='CA';
+    return out;
+  });
+
+  // Share sum check per song
+  const sums={};
+  mappedRows.forEach(row=>{
+    const t=row['PRIMARY TITLE *']; if(!t) return;
+    if(!sums[t]) sums[t]=0;
+    const s=parseFloat(row['COLLECTION SHARE *']);
+    if(!isNaN(s)) sums[t]+=s;
+  });
+  Object.entries(sums).forEach(([title,sum])=>{
+    const r=Math.round(sum*10)/10;
+    if(Math.abs(r-100)>0.5) addFlag('warn',`⚠ Collection shares for <strong>"${title}"</strong> sum to ${r}% — should be 100%`);
+  });
+
+  document.getElementById('row-count-label').textContent = mappedRows.length+' rows mapped';
+  renderPreviewTable();
+  document.getElementById('upload-results').style.display='block';
+  showToast('Mapped '+mappedRows.length+' rows — click any cell to edit.');
+}
+
+// ═══════════════════════════════════════════════════════════
+// RENDER EDITABLE PREVIEW TABLE
+// ═══════════════════════════════════════════════════════════
+const REQUIRED_COLS = new Set(['PRIMARY TITLE *','WRITER LAST NAME *','WRITER ROLE CODE *','PUBLISHER NAME *','PUBLISHER IPI NUMBER *','COLLECTION SHARE *']);
+
+function renderPreviewTable() {
+  const head = document.getElementById('preview-head');
+  const body = document.getElementById('preview-body');
+  head.innerHTML=''; body.innerHTML='';
+
+  // Header row
+  const hr=document.createElement('tr');
+  MLC_HEADERS.forEach(h=>{ const th=document.createElement('th'); th.textContent=h; hr.appendChild(th); });
+  head.appendChild(hr);
+
+  const displayRows = mappedRows.slice(0,500);
+  displayRows.forEach((row,rowIdx)=>{
+    const tr=document.createElement('tr');
+    MLC_HEADERS.forEach((h,colIdx)=>{
+      const td=document.createElement('td');
+      const val=row[h]||'';
+      const req=REQUIRED_COLS.has(h);
+
+      // Display span
+      const span=document.createElement('span');
+      span.className='cell-display';
+      if(!val){
+        span.classList.add(req?'flagged':'empty');
+        span.textContent=req?'⚠ missing':'—';
+      } else {
+        span.textContent=val;
+      }
+
+      // Edit input
+      const inp=document.createElement('input');
+      inp.type='text';
+      inp.className='cell-input';
+      inp.value=val;
+
+      td.appendChild(span);
+      td.appendChild(inp);
+
+      // Click to edit
+      span.addEventListener('click',()=>startEdit(td,span,inp,rowIdx,h));
+
+      // Commit on blur or Enter
+      inp.addEventListener('blur',()=>commitEdit(td,span,inp,rowIdx,h));
+      inp.addEventListener('keydown',e=>{
+        if(e.key==='Enter'){ inp.blur(); }
+        if(e.key==='Escape'){ inp.value=mappedRows[rowIdx][h]||''; inp.blur(); }
+        if(e.key==='Tab'){
+          e.preventDefault();
+          inp.blur();
+          // move to next cell
+          const nextTd=td.nextElementSibling||tr.nextElementSibling?.cells[0];
+          if(nextTd){ const nextSpan=nextTd.querySelector('.cell-display'); if(nextSpan) nextSpan.click(); }
+        }
+      });
+
+      tr.appendChild(td);
+    });
+    body.appendChild(tr);
+  });
+
+  if(mappedRows.length>500){
+    const tr=document.createElement('tr');
+    const td=document.createElement('td');
+    td.colSpan=MLC_HEADERS.length;
+    td.style.cssText='text-align:center;color:var(--grey-mid);padding:12px;font-style:italic;';
+    td.textContent=`Showing first 500 of ${mappedRows.length} rows. All rows included in download.`;
+    tr.appendChild(td); body.appendChild(tr);
+  }
+}
+
+function startEdit(td, span, inp, rowIdx, header) {
+  // close any other open edit first
+  document.querySelectorAll('td.editing').forEach(other=>{
+    if(other!==td){
+      const otherInp=other.querySelector('.cell-input');
+      const otherSpan=other.querySelector('.cell-display');
+      const otherHeader=MLC_HEADERS[Array.from(other.parentElement.cells).indexOf(other)];
+      if(otherInp&&otherSpan) commitEdit(other,otherSpan,otherInp,
+        Array.from(other.closest('tbody').rows).indexOf(other.closest('tr')), otherHeader);
+    }
+  });
+  td.classList.add('editing');
+  inp.focus();
+  inp.select();
+}
+
+function commitEdit(td, span, inp, rowIdx, header) {
+  td.classList.remove('editing');
+  const newVal = inp.value.trim();
+  mappedRows[rowIdx][header] = newVal;
+
+  const req = REQUIRED_COLS.has(header);
+  span.className='cell-display';
+  if(!newVal){
+    span.classList.add(req?'flagged':'empty');
+    span.textContent=req?'⚠ missing':'—';
+  } else {
+    span.classList.add('edited');
+    span.textContent=newVal;
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// DOWNLOAD — UPLOAD
+// ═══════════════════════════════════════════════════════════
+function downloadMapped(fmt) {
+  if(!mappedRows.length){ showToast('No data to export.'); return; }
+  exportRows(mappedRows,'MLC_Mapped_Upload',fmt);
+  showToast(fmt.toUpperCase()+' downloaded.');
+}
+
+// ═══════════════════════════════════════════════════════════
+// EXPORT
+// ═══════════════════════════════════════════════════════════
+function exportRows(rows, filename, fmt) {
+  const wsData=[MLC_HEADERS,...rows.map(r=>MLC_HEADERS.map(h=>r[h]||''))];
+  const wb=XLSX.utils.book_new();
+  const ws=XLSX.utils.aoa_to_sheet(wsData);
+  ws['!cols']=[30,16,16,20,22,20,20,18,18,22,20,22,32,22,26,18,20,24,16,16].map(w=>({wch:w}));
+  XLSX.utils.book_append_sheet(wb,ws,'TO UPLOAD');
+  if(fmt==='xlsx'){
+    XLSX.writeFile(wb,filename+'.xlsx');
+  } else {
+    const csv=XLSX.utils.sheet_to_csv(ws);
+    const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    a.href=url; a.download=filename+'.csv'; a.click();
+    URL.revokeObjectURL(url);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// TOAST + DRAG DROP
+// ═══════════════════════════════════════════════════════════
+function showToast(msg) {
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),3000);
+}
+
+const zone=document.getElementById('upload-zone');
+zone.addEventListener('dragover',e=>{e.preventDefault();zone.classList.add('drag-over');});
+zone.addEventListener('dragleave',()=>zone.classList.remove('drag-over'));
+zone.addEventListener('drop',e=>{
+  e.preventDefault(); zone.classList.remove('drag-over');
+  const f=e.dataTransfer.files[0]; if(f) handleFileUpload(f);
+});
+</script>
+</body>
+</html>
